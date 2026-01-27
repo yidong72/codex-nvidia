@@ -260,6 +260,26 @@ impl ModelProviderInfo {
     pub fn is_openai(&self) -> bool {
         self.name == OPENAI_PROVIDER_NAME
     }
+
+    pub fn create_nvidia_provider() -> ModelProviderInfo {
+        ModelProviderInfo {
+            name: "NVIDIA".into(),
+            base_url: Some("https://inference-api.nvidia.com".into()),
+            env_key: Some("NVIDIA_API_KEY".into()),
+            env_key_instructions: Some(
+                "Get your NVIDIA API key from https://build.nvidia.com/".into(),
+            ),
+            experimental_bearer_token: None,
+            wire_api: WireApi::Chat,
+            query_params: None,
+            http_headers: None,
+            env_http_headers: None,
+            request_max_retries: None,
+            stream_max_retries: None,
+            stream_idle_timeout_ms: None,
+            requires_openai_auth: false,
+        }
+    }
 }
 
 pub const DEFAULT_LMSTUDIO_PORT: u16 = 1234;
@@ -268,6 +288,7 @@ pub const DEFAULT_OLLAMA_PORT: u16 = 11434;
 pub const LMSTUDIO_OSS_PROVIDER_ID: &str = "lmstudio";
 pub const OLLAMA_OSS_PROVIDER_ID: &str = "ollama";
 pub const OLLAMA_CHAT_PROVIDER_ID: &str = "ollama-chat";
+pub const NVIDIA_PROVIDER_ID: &str = "nvidia";
 
 /// Built-in default provider list.
 pub fn built_in_model_providers() -> HashMap<String, ModelProviderInfo> {
@@ -290,6 +311,10 @@ pub fn built_in_model_providers() -> HashMap<String, ModelProviderInfo> {
         (
             LMSTUDIO_OSS_PROVIDER_ID,
             create_oss_provider(DEFAULT_LMSTUDIO_PORT, WireApi::Responses),
+        ),
+        (
+            NVIDIA_PROVIDER_ID,
+            P::create_nvidia_provider(),
         ),
     ]
     .into_iter()
@@ -507,5 +532,32 @@ env_http_headers = { "X-Example-Env-Header" = "EXAMPLE_ENV_VAR" }
                 "expected {base_url} not to be detected as Azure"
             );
         }
+    }
+
+    #[test]
+    fn test_deserialize_nvidia_model_provider_toml() {
+        let nvidia_provider_toml = r#"
+name = "NVIDIA"
+base_url = "https://inference-api.nvidia.com"
+env_key = "NVIDIA_API_KEY"
+        "#;
+        let expected_provider = ModelProviderInfo {
+            name: "NVIDIA".into(),
+            base_url: Some("https://inference-api.nvidia.com".into()),
+            env_key: Some("NVIDIA_API_KEY".into()),
+            env_key_instructions: None,
+            experimental_bearer_token: None,
+            wire_api: WireApi::Chat,
+            query_params: None,
+            http_headers: None,
+            env_http_headers: None,
+            request_max_retries: None,
+            stream_max_retries: None,
+            stream_idle_timeout_ms: None,
+            requires_openai_auth: false,
+        };
+
+        let provider: ModelProviderInfo = toml::from_str(nvidia_provider_toml).unwrap();
+        assert_eq!(expected_provider, provider);
     }
 }
